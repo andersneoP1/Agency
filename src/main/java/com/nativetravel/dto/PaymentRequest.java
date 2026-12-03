@@ -27,7 +27,12 @@ public record PaymentRequest(
         String cardExpiry,
 
         @Schema(description = "Код CVV/CVC", example = "123")
-        String cardCvv
+        String cardCvv,
+        String promoCode
 ) {
+    public PaymentRequest(Long bookingId, PaymentMethod paymentMethod, String cardNumber, String cardHolder,
+                          String cardExpiry, String cardCvv) {
+        this(bookingId, paymentMethod, cardNumber, cardHolder, cardExpiry, cardCvv, null);
+    }
 }
 

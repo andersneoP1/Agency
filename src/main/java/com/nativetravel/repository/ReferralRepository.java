@@ -24,6 +24,7 @@ public interface ReferralRepository extends JpaRepository<Referral, Long> {
     /**
      * Поиск реферальной записи по приглашенному пользователю.
      */
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     Optional<Referral> findByReferredId(Long referredId);
 
     /**

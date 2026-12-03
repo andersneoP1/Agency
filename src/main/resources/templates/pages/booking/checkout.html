@@ -90,26 +90,6 @@
                         </div>
                     </div>
 
-                    <!-- Promo Code Card -->
-                    <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
-                        <h5 class="fw-bold mb-2"><i class="bi bi-ticket-perforated text-primary me-2"></i>Промокод на скидку</h5>
-                        <p class="text-muted small mb-3">Введите промокод (например, <strong class="text-dark">WELCOME10</strong>, <strong class="text-dark">SUMMER20</strong> или <strong class="text-dark">VIP25</strong>) для получения персональной скидки.</p>
-
-                        <div class="input-group mb-2">
-                            <input type="text" class="form-control text-uppercase" placeholder="Код промокода (напр. WELCOME10)" x-model="promoInput"
-                                :disabled="promoApplied">
-                            <button class="btn btn-primary fw-bold px-4" type="button" @click="applyPromo()"
-                                :disabled="promoApplied || !promoInput.trim()">
-                                Применить
-                            </button>
-                            <button class="btn btn-outline-secondary" type="button" x-show="promoApplied"
-                                @click="resetPromo()" style="display: none;">
-                                Сбросить
-                            </button>
-                        </div>
-                        <div x-show="promoMessage" class="mt-2 small fw-semibold"
-                            :class="promoError ? 'text-danger' : 'text-success'" x-text="promoMessage" style="display: none;"></div>
-                    </div>
                 </div>
 
                 <!-- Order Summary Sidebar -->
@@ -217,45 +197,6 @@
                     if (amount == null || isNaN(amount)) return '0';
                     return Math.round(Number(amount)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
                 },
-                async applyPromo() {
-                    this.promoError = false;
-                    this.promoMessage = '';
-                    const code = (this.promoInput || '').trim();
-                    if (!code) return;
-                    try {
-                        const res = await fetch('/api/v1/promocodes/validate', {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ 
-                                code: code, 
-                                orderAmount: this.originalPrice 
-                            })
-                        });
-                        const data = await res.json();
-                        if (res.ok) {
-                            this.discountAmount = Number(data.discountAmount) || 0;
-                            this.finalPrice = Number(data.finalAmount) || (this.originalPrice - this.discountAmount);
-                            this.promoApplied = true;
-                            this.promoMessage = data.message || ('Скидка ' + data.discountPercent + '% успешно применена!');
-                            if (window.launchConfetti) {
-                                window.launchConfetti({ particleCount: 70, spread: 60 });
-                            }
-                        } else {
-                            this.promoError = true;
-                            this.promoMessage = data.detail || 'Не удалось применить промокод';
-                        }
-                    } catch (e) {
-                        this.promoError = true;
-                        this.promoMessage = 'Ошибка сети при проверке промокода';
-                    }
-                },
-                resetPromo() {
-                    this.discountAmount = 0;
-                    this.finalPrice = this.originalPrice;
-                    this.promoApplied = false;
-                    this.promoInput = '';
-                    this.promoMessage = '';
-                },
                 async submitBooking() {
                     if (!this.tourId && !this.flightId) {
                         alert('Не выбран тур или авиабилет для оформления');
@@ -269,7 +210,7 @@
                             body: JSON.stringify({
                                 tourId: this.tourId,
                                 flightId: this.flightId,
-                                promoCode: this.promoApplied ? (this.promoInput || '').trim() : null,
+                                promoCode: null,
                                 paymentMethod: this.paymentMethod
                             })
                         });

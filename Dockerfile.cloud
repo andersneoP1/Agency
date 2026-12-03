@@ -11,7 +11,7 @@ RUN cp modules/${MODULE}/target/*-exec.jar /build/service.jar
 
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
-RUN apk add --no-cache wget && addgroup -S app && adduser -S app -G app
+RUN apk add --no-cache wget && addgroup -S app && adduser -S app -G app && mkdir -p /app/uploads/avatars && chown -R app:app /app/uploads
 COPY --from=builder --chown=app:app /build/service.jar /app/service.jar
 USER app
 ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=70.0"

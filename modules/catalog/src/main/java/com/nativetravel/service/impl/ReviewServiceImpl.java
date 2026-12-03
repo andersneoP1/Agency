@@ -33,6 +33,14 @@ public class ReviewServiceImpl implements ReviewService {
     private final UserRepository userRepository;
     private final TourRepository tourRepository;
     private final ReviewMapper reviewMapper;
+    private final com.nativetravel.repository.BookingRepository bookingRepository;
+
+    @Override
+    @Transactional(readOnly = true)
+    public java.util.Map<Long, ReviewDto> getUserReviews(String userEmail) {
+        return reviewRepository.findUserReviews(userEmail).stream().map(reviewMapper::toDto)
+                .collect(java.util.stream.Collectors.toMap(ReviewDto::tourId, java.util.function.Function.identity()));
+    }
 
     @Override
     @Transactional(readOnly = true)
@@ -53,12 +61,17 @@ public class ReviewServiceImpl implements ReviewService {
             throw new BadRequestException("Вы уже оставляли отзыв к этому туру. Разрешен только 1 отзыв на тур.");
         }
 
+        if (!bookingRepository.existsByUserIdAndTourIdAndStatus(user.getId(), tour.getId(),
+                com.nativetravel.entity.BookingStatus.PAID)) {
+            throw new BadRequestException("Отзыв можно оставить только о заказанном и оплаченном туре.");
+        }
+
         Review review = Review.builder()
                 .user(user)
                 .tour(tour)
                 .rating(request.rating())
                 .comment(request.comment().trim())
-                .approved(true) // Auto-approve or queue for moderation
+                .approved(false)
                 .build();
 
         Review saved = reviewRepository.save(review);

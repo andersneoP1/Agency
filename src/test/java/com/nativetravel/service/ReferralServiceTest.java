@@ -47,7 +47,7 @@ class ReferralServiceTest {
 
     @BeforeEach
     void setUp() {
-        ReflectionTestUtils.setField(referralService, "baseUrl", "http://localhost:8080");
+        ReflectionTestUtils.setField(referralService, "baseUrl", "http://localhost:8090");
 
         referrer = User.builder().id(1L).email("referrer@example.com").referralCode("NT-REF123").firstName("Анна").lastName("Смирнова").build();
         referred = User.builder().id(2L).email("referred@example.com").referralCode("NT-NEW456").firstName("Борис").lastName("Иванов").build();
@@ -74,6 +74,7 @@ class ReferralServiceTest {
 
         assertThat(referral.getRewardGranted()).isTrue();
         verify(promoCodeRepository).save(any(PromoCode.class));
+        assertThat(referral.getRewardCode()).startsWith("REF-");
         verify(referralRepository).save(referral);
     }
 
@@ -88,7 +89,7 @@ class ReferralServiceTest {
 
         assertThat(info).isNotNull();
         assertThat(info.referralCode()).isEqualTo("NT-REF123");
-        assertThat(info.referralLink()).isEqualTo("http://localhost:8080/register?ref=NT-REF123");
+        assertThat(info.referralLink()).isEqualTo("http://localhost:8090/register?ref=NT-REF123");
         assertThat(info.totalInvited()).isEqualTo(1);
         assertThat(info.earnedRewardsCount()).isEqualTo(1);
         assertThat(info.invitedFriends()).containsExactly("Борис Иванов");

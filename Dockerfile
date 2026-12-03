@@ -22,7 +22,7 @@ FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
 
 # Create non-root user
-RUN addgroup -S appgroup && adduser -S appuser -G appgroup
+RUN addgroup -S appgroup && adduser -S appuser -G appgroup && mkdir -p /app/uploads/avatars && chown -R appuser:appgroup /app/uploads
 USER appuser
 
 # Copy built artifact from builder

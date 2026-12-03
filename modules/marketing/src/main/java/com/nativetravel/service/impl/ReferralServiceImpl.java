@@ -34,7 +34,7 @@ public class ReferralServiceImpl implements ReferralService {
     private final UserRepository userRepository;
     private final PromoCodeRepository promoCodeRepository;
 
-    @Value("${app.frontend.base-url:http://localhost:8080}")
+    @Value("${app.frontend.base-url:http://localhost:8090}")
     private String baseUrl;
 
     private final SecureRandom random = new SecureRandom();
@@ -88,7 +88,10 @@ public class ReferralServiceImpl implements ReferralService {
         }
 
         // Grant reward: Create 10% promo code for the referrer
-        String promoCodeStr = "REF-" + (100000 + random.nextInt(900000));
+        String promoCodeStr;
+        do {
+            promoCodeStr = "REF-" + (100000 + random.nextInt(900000));
+        } while (promoCodeRepository.findByCodeIgnoreCase(promoCodeStr).isPresent());
         PromoCode promoCode = PromoCode.builder()
                 .code(promoCodeStr)
                 .discountPercent(10)
@@ -102,6 +105,7 @@ public class ReferralServiceImpl implements ReferralService {
         promoCodeRepository.save(promoCode);
 
         referral.setRewardGranted(true);
+        referral.setRewardCode(promoCodeStr);
         referralRepository.save(referral);
 
         log.info("Rewarded referrer {} with 10% promo code {} after first purchase of friend {}",

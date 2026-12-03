@@ -16,6 +16,7 @@ import java.util.Optional;
  */
 @Repository
 public interface BookingRepository extends JpaRepository<Booking, Long> {
+    boolean existsByUserIdAndTourIdAndStatus(Long userId, Long tourId, BookingStatus status);
 
     /**
      * Поиск бронирования по уникальному номеру.

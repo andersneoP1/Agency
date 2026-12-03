@@ -11,6 +11,7 @@ import java.util.List;
  * Сервис управления отзывами пользователей и модерации.
  */
 public interface ReviewService {
+    java.util.Map<Long, ReviewDto> getUserReviews(String userEmail);
 
     /**
      * Получить все одобренные отзывы к туру.

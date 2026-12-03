@@ -111,35 +111,22 @@
 
                     <!-- Reviews Section -->
                     <div class="card border-0 shadow-sm rounded-4 p-4">
-                        <div class="d-flex justify-content-between align-items-center mb-3">
-                            <h4 class="fw-bold mb-0"><i class="bi bi-chat-left-quote text-warning me-2"></i>Отзывы путешественников</h4>
-                            <span class="badge bg-light text-dark border px-3 py-2 rounded-pill fw-bold">4.9 / 5.0 ★</span>
-                        </div>
-                        <p class="text-muted small mb-4">Отзывы туристов, которые уже посетили данный тур.</p>
-                        
-                        <div class="alert alert-light border rounded-3 p-3 mb-3">
-                            <div class="d-flex justify-content-between align-items-center mb-1">
-                                <strong class="text-dark">Иван П.</strong>
-                                <span class="text-warning small">★★★★★</span>
+                        <h4 class="fw-bold mb-3">Отзывы путешественников</h4>
+                        <p th:if="${#lists.isEmpty(reviews)}" class="text-muted">Пока нет одобренных отзывов.</p>
+                        <p class="text-muted small">Оставить отзыв можно в личном кабинете после оплаты тура. Отзывы публикуются после модерации.</p>
+                        <div th:each="review : ${reviews}" class="border rounded-3 p-3 mb-3">
+                            <div class="d-flex justify-content-between">
+                                <strong th:text="${review.authorName()}">Автор</strong>
+                                <span class="text-warning" th:text="${review.rating() + ' / 5 ★'}">5 / 5</span>
                             </div>
-                            <p class="text-muted small mb-1">Потрясающая поездка! Отель выше всяких похвал, сервис на высоте. Организация от Native Travel безупречная.</p>
-                            <small class="text-secondary opacity-75">10 апреля 2026</small>
-                        </div>
-
-                        <div class="alert alert-light border rounded-3 p-3">
-                            <div class="d-flex justify-content-between align-items-center mb-1">
-                                <strong class="text-dark">Анна С.</strong>
-                                <span class="text-warning small">★★★★★</span>
-                            </div>
-                            <p class="text-muted small mb-1">Очень понравился пляж и спа-комплекс. Обязательно полетим снова через ваше агентство!</p>
-                            <small class="text-secondary opacity-75">2 мая 2026</small>
+                            <p class="mb-1" style="white-space: pre-wrap; overflow-wrap: anywhere" th:text="${review.comment()}">Отзыв</p>
+                            <small class="text-muted" th:text="${#temporals.format(review.createdAt(), 'dd.MM.yyyy', 'Europe/Moscow')}">Дата</small>
                         </div>
                     </div>
                 </div>
-
                 <!-- Booking / Action Sidebar -->
                 <div class="col-lg-4">
-                    <div class="card border-0 shadow-sm rounded-4 p-4 sticky-top" style="top: 80px;">
+                    <div class="card border-0 shadow-sm rounded-4 p-4">
                         <span class="text-muted small d-block mb-1">Цена тура</span>
                         <div class="d-flex align-items-baseline gap-2 mb-3">
                             <h2 class="display-6 fw-extrabold text-primary mb-0" 
@@ -166,7 +153,7 @@
                         <div class="d-grid gap-2">
                             <button class="btn btn-warning btn-lg fw-bold rounded-pill shadow-sm btn-shimmer"
                                     @click="addToCart(tourId, 'TOUR')">
-                                <i class="bi bi-cart-plus me-2"></i><span th:text="#{common.details}">Добавить в корзину</span>
+                                <i class="bi bi-cart-plus me-2"></i><span>В корзину</span>
                             </button>
                             <a th:href="@{'/booking?tourId=' + ${tour.id()}}" class="btn btn-primary btn-lg fw-bold rounded-pill shadow-sm">
                                 <i class="bi bi-lightning-charge me-2"></i><span th:text="#{common.book}">Забронировать</span>

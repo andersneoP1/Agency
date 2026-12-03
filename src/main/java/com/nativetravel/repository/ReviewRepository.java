@@ -15,6 +15,8 @@ import java.util.List;
  */
 @Repository
 public interface ReviewRepository extends JpaRepository<Review, Long> {
+    @Query("SELECT r FROM Review r JOIN FETCH r.user JOIN FETCH r.tour WHERE r.user.email = :email")
+    List<Review> findUserReviews(@Param("email") String email);
 
     /**
      * Поиск одобренных отзывов к туру с предзагрузкой пользователей.

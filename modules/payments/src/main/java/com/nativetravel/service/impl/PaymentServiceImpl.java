@@ -82,6 +82,15 @@ public class PaymentServiceImpl implements com.nativetravel.service.PaymentServi
             throw new BadRequestException("Нельзя оплатить отмененное бронирование");
         }
 
+        if (request.promoCode() != null && !request.promoCode().isBlank()) {
+            var promo = promoCodeService.getValidPromoCode(request.promoCode(), booking.getOriginalPrice());
+            BigDecimal discount = booking.getOriginalPrice().multiply(BigDecimal.valueOf(promo.getDiscountPercent()))
+                    .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+            booking.setPromoCode(promo);
+            booking.setDiscountAmount(discount);
+            booking.setTotalPrice(booking.getOriginalPrice().subtract(discount).max(BigDecimal.ZERO));
+        }
+
         // Apply payment method
         booking.setPaymentMethod(request.paymentMethod());
         booking.setStatus(BookingStatus.PAID);

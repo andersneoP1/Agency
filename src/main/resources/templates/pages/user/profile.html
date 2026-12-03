@@ -26,14 +26,14 @@
                     <div class="d-flex align-items-center gap-3">
                         <!-- Avatar with upload trigger -->
                         <div class="position-relative">
-                            <img th:src="${user.avatarUrl() ?: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150'}" 
+                            <img th:src="${user.avatarUrl() ?: 'https://cdn-icons-png.flaticon.com/512/3607/3607444.png'}" 
                                  id="userAvatarImg"
                                  class="rounded-circle object-fit-cover border border-3 border-warning shadow-sm" 
                                  style="width: 80px; height: 80px;" alt="Avatar">
                             <label for="avatarInput" class="position-absolute bottom-0 end-0 bg-primary text-white rounded-circle p-1 shadow-sm cursor-pointer" title="Изменить фото" style="cursor: pointer;">
                                 <i class="bi bi-camera-fill small px-1"></i>
                             </label>
-                            <input type="file" id="avatarInput" class="d-none" accept="image/*" @change="uploadAvatar($event)">
+                            <input type="file" id="avatarInput" class="d-none" accept="image/*" onchange="openAvatarEditor(this)">
                         </div>
 
                         <!-- User Info -->
@@ -153,6 +153,29 @@
                                             </div>
                                         </div>
                                     </div>
+                                    <div th:if="${b.status().name() == 'PAID' and b.tour() != null}" class="review-card mt-3 p-3 border rounded-4 bg-white">
+                                        <div th:if="${userReviews.containsKey(b.tour().id())}" th:with="review=${userReviews.get(b.tour().id())}">
+                                            <h6 class="fw-bold">Ваш отзыв</h6>
+                                            <div style="color: #f5a623; font-size: 24px" th:attr="aria-label=${review.rating() + ' из 5'}"><span th:each="star : ${#numbers.sequence(1,5)}" th:text="${star &lt;= review.rating() ? '★' : '☆'}">★</span></div>
+                                            <p class="mt-2" style="white-space: pre-wrap; overflow-wrap: anywhere" th:text="${review.comment()}"></p>
+                                            <span class="badge" th:classappend="${review.approved() ? 'bg-success' : 'bg-secondary'}" th:text="${review.approved() ? 'Опубликован' : 'На модерации'}"></span>
+                                        </div>
+                                        <h6 th:unless="${userReviews.containsKey(b.tour().id())}" class="fw-bold">Как прошла поездка?</h6>
+                                        <form th:unless="${userReviews.containsKey(b.tour().id())}" th:attr="data-tour-id=${b.tour().id()}" onsubmit="submitTourReview(event, this)">
+                                            <fieldset class="mb-2"><legend class="fs-6 mb-1">Ваша оценка</legend>
+                                                <div class="review-stars">
+                                                    <label th:each="star : ${#numbers.sequence(1,5)}" class="review-star">
+                                                        <input type="radio" name="rating" th:value="${star}" required th:attr="aria-label=${star + ' из 5'}" onchange="updateReviewStars(this)">
+                                                        <span aria-hidden="true">★</span>
+                                                    </label>
+                                                </div>
+                                            </fieldset>
+                                            <label class="form-label w-100">Комментарий<textarea name="comment" class="form-control mt-1" minlength="5" maxlength="2000" required rows="3" placeholder="Расскажите о поездке"></textarea></label>
+                                            <p class="small text-muted">Отзыв появится после одобрения администратором.</p>
+                                            <button class="btn btn-primary btn-sm" type="submit">Отправить на модерацию</button>
+                                            <p class="small mt-2 mb-0" role="status" data-review-status></p>
+                                        </form>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -221,6 +244,14 @@
                                 </div>
 
                                 <div class="col-lg-6">
+                                    <h5 class="fw-bold mb-3">Мои доступные реферальные промокоды</h5>
+                                    <p th:if="${#lists.isEmpty(personalPromoCodes)}" class="small text-muted">Доступных кодов пока нет. Они начисляются после первой оплаты приглашённого друга.</p>
+                                    <div th:each="promo : ${personalPromoCodes}" class="border rounded-3 p-3 mb-2">
+                                        <strong class="font-monospace" th:text="${promo.code}"></strong>
+                                        <p class="small mb-1" th:text="${'Скидка ' + promo.discountPercent + '%, заказ от ' + promo.minOrderAmount + ' ₽'}"></p>
+                                        <p class="small text-muted mb-1" th:if="${promo.validUntil != null}" th:text="${'Действует до ' + #temporals.format(promo.validUntil, 'dd.MM.yyyy', 'Europe/Moscow')}"></p>
+                                        <small>Выберите этот код в списке промокодов при оплате заказа.</small>
+                                    </div>
                                     <h5 class="fw-bold mb-3">Приглашённые друзья</h5>
                                     <div th:if="${#lists.isEmpty(referral.invitedFriends())}" class="p-4 bg-light rounded-4 text-center text-muted">
                                         <i class="bi bi-people display-4 d-block mb-2 opacity-50"></i>
@@ -339,29 +370,6 @@
                     navigator.clipboard.writeText(input.value);
                     alert('Реферальная ссылка скопирована в буфер обмена!');
                 },
-                async uploadAvatar(event) {
-                    const file = event.target.files[0];
-                    if (!file) return;
-
-                    const formData = new FormData();
-                    formData.append('file', file);
-
-                    try {
-                        const res = await fetch('/api/v1/profile/avatar', {
-                            method: 'POST',
-                            body: formData
-                        });
-                        const data = await res.json();
-                        if (res.ok) {
-                            document.getElementById('userAvatarImg').src = data.message;
-                            alert('Аватар успешно обновлен!');
-                        } else {
-                            alert(data.detail || 'Не удалось загрузить аватар');
-                        }
-                    } catch (e) {
-                        alert('Ошибка загрузки файла');
-                    }
-                },
                 async updateProfile() {
                     this.isSaving = true;
                     try {
@@ -395,6 +403,29 @@
             }
         }
     </script>
+    <script>
+        async function submitTourReview(event, form) {
+            event.preventDefault();
+            const button = form.querySelector('button[type="submit"]');
+            const status = form.querySelector('[data-review-status]');
+            button.disabled = true;
+            status.textContent = 'Отправка...';
+            try {
+                const response = await fetch('/api/v1/reviews', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ tourId: Number(form.dataset.tourId), rating: Number(form.elements.rating.value), comment: form.elements.comment.value.trim() })
+                });
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.detail || 'Не удалось отправить отзыв');
+                status.textContent = 'Отзыв отправлен на модерацию. После одобрения он появится на странице тура.';
+                window.location.reload();
+            } catch (error) {
+                status.textContent = error.message || 'Ошибка сети. Повторите попытку.';
+                button.disabled = false;
+            }
+        }
+    </script>
+    <script src="/js/avatar-editor.js"></script>
 </body>
 </html>
 

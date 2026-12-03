@@ -30,6 +30,9 @@ public class ProfileWebController {
     private final BookingService bookingService;
     private final ReferralService referralService;
     private final SurveyService surveyService;
+    private final com.nativetravel.service.ReviewService reviewService;
+    private final com.nativetravel.repository.ReferralRepository referralRepository;
+    private final com.nativetravel.repository.PromoCodeRepository promoCodeRepository;
 
     @GetMapping("/profile")
     public String profile(Model model, Principal principal) {
@@ -50,7 +53,11 @@ public class ProfileWebController {
         model.addAttribute("bookings", bookings.getContent());
         model.addAttribute("viewedTours", viewedTours);
         model.addAttribute("referral", referral);
+        model.addAttribute("personalPromoCodes", promoCodeRepository.findAvailableReferralCodes(email));
+        model.addAttribute("referralRewardCodes", referralRepository.findByReferrerIdWithReferred(user.id()).stream()
+                .map(com.nativetravel.entity.Referral::getRewardCode).filter(java.util.Objects::nonNull).toList());
         model.addAttribute("survey", survey);
+        model.addAttribute("userReviews", reviewService.getUserReviews(email));
 
         return "pages/user/profile";
     }

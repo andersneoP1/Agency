@@ -24,6 +24,8 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -42,6 +44,9 @@ class ReviewServiceTest {
 
     @Mock
     private ReviewMapper reviewMapper;
+
+    @Mock
+    private com.nativetravel.repository.BookingRepository bookingRepository;
 
     @InjectMocks
     private ReviewServiceImpl reviewService;
@@ -67,6 +72,7 @@ class ReviewServiceTest {
         when(userRepository.findByEmail("user@example.com")).thenReturn(Optional.of(sampleUser));
         when(tourRepository.findById(2L)).thenReturn(Optional.of(sampleTour));
         when(reviewRepository.existsByUserIdAndTourId(1L, 2L)).thenReturn(false);
+        when(bookingRepository.existsByUserIdAndTourIdAndStatus(1L, 2L, com.nativetravel.entity.BookingStatus.PAID)).thenReturn(true);
         when(reviewRepository.save(any(Review.class))).thenReturn(sampleReview);
         when(reviewMapper.toDto(sampleReview)).thenReturn(sampleReviewDto);
 
@@ -74,7 +80,7 @@ class ReviewServiceTest {
 
         assertThat(result).isNotNull();
         assertThat(result.rating()).isEqualTo(5);
-        verify(reviewRepository).save(any(Review.class));
+        verify(reviewRepository).save(argThat(review -> Boolean.FALSE.equals(review.getApproved())));
     }
 
     @Test
@@ -102,5 +108,12 @@ class ReviewServiceTest {
         assertThat(sampleReview.getApproved()).isTrue();
         verify(reviewRepository).save(sampleReview);
     }
-}
+    @Test
+    void addReview_withoutPaidBooking_rejected() {
+        when(userRepository.findByEmail("user@example.com")).thenReturn(Optional.of(sampleUser));
+        when(tourRepository.findById(2L)).thenReturn(Optional.of(sampleTour));
+        assertThatThrownBy(() -> reviewService.addReview(new CreateReviewRequest(2L, 5, "Отличный тур"), "user@example.com"))
+                .isInstanceOf(BadRequestException.class).hasMessageContaining("оплаченном");
+        verify(reviewRepository, never()).save(any());
+    }}
 

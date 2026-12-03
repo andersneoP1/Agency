@@ -11,6 +11,8 @@ import java.util.Optional;
  */
 @Repository
 public interface PromoCodeRepository extends JpaRepository<PromoCode, Long> {
+    @org.springframework.data.jpa.repository.Query("SELECT p FROM PromoCode p WHERE p.active = true AND p.currentUses < p.maxUses AND (p.validUntil IS NULL OR p.validUntil > CURRENT_TIMESTAMP) AND EXISTS (SELECT r.id FROM Referral r WHERE r.referrer.email = :email AND r.rewardCode = p.code)")
+    java.util.List<PromoCode> findAvailableReferralCodes(@org.springframework.data.repository.query.Param("email") String email);
 
     /**
      * Поиск промокода по его кодовому слову (без учета регистра).

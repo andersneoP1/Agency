@@ -27,6 +27,7 @@ public class BookingWebController {
     private final BookingService bookingService;
     private final TourService tourService;
     private final FlightService flightService;
+    private final com.nativetravel.repository.PromoCodeRepository promoCodeRepository;
 
     @GetMapping("/cart")
     public String cart(Model model, Principal principal) {
@@ -82,6 +83,7 @@ public class BookingWebController {
         BookingDto booking = bookingService.getBookingById(bookingId, principal.getName());
         model.addAttribute("pageTitle", "Оплата заказа #" + booking.bookingNumber() + " | Native Travel");
         model.addAttribute("activePage", "payment");
+        model.addAttribute("personalPromoCodes", promoCodeRepository.findAvailableReferralCodes(principal.getName()));
         model.addAttribute("booking", booking);
         return "pages/booking/payment";
     }

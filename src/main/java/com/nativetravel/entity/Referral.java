@@ -45,6 +45,9 @@ public class Referral {
     @Builder.Default
     private Boolean rewardGranted = false;
 
+    @Column(name = "reward_code", length = 50)
+    private String rewardCode;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 

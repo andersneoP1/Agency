@@ -124,7 +124,7 @@
                             <div class="bg-white p-3 rounded-4 shadow-sm d-inline-block mb-3">
                                 <i class="bi bi-qr-code display-1 text-dark"></i>
                             </div>
-                            <div class="small text-muted">Сумма к списанию: <strong class="text-dark" th:text="${@currencyService.format(booking.totalPrice())}">80 910 ₽</strong></div>
+                            <div class="small text-muted">Сумма к списанию: <strong class="text-dark" x-text="new Intl.NumberFormat('ru-RU', {style: 'currency', currency: 'RUB'}).format(totalPrice)">80 910 ₽</strong></div>
                         </div>
 
                         <!-- Crypto Stub -->
@@ -172,6 +172,18 @@
                             <div class="small text-muted" th:text="${booking.flight().departureCity() + ' → ' + booking.flight().arrivalCity()}">Маршрут</div>
                         </div>
 
+                        <div class="border rounded-3 p-3 mb-3">
+                            <h6 class="fw-bold">Промокод на скидку</h6>
+                            <label for="personalPromo" class="form-label">Мои реферальные промокоды</label>
+                            <select id="personalPromo" class="form-select mb-2" :disabled="isPaying" @change="promoCode = $event.target.value; resetPromo()">
+                                <option value="">Выбрать свой код или ввести вручную</option>
+                                <option th:each="promo : ${personalPromoCodes}" th:value="${promo.code}" th:disabled="${promo.minOrderAmount > booking.originalPrice()}" th:text="${promo.code + ' — ' + promo.discountPercent + '%, от ' + promo.minOrderAmount + ' ₽'}"></option>
+                            </select>
+                            <label for="manualPromo" class="form-label">Или другой промокод</label>
+                            <div class="input-group"><input id="manualPromo" class="form-control text-uppercase" x-model="promoCode" @input="resetPromo()" :disabled="isPaying" maxlength="50" placeholder="Например, WELCOME10"><button type="button" class="btn btn-outline-primary" @click="applyPromo()" :disabled="isPaying || !promoCode.trim()">Применить</button></div>
+                            <p class="small text-muted mt-2 mb-0">Необязательно. Без промокода можно сразу перейти к оплате.</p>
+                            <p class="small mt-2 mb-0" role="status" x-text="promoMessage"></p>
+                        </div>
                         <div class="border-top pt-3 mb-4">
                             <div class="d-flex justify-content-between text-muted small mb-1">
                                 <span>Базовая стоимость:</span>
@@ -184,7 +196,7 @@
                             <div class="d-flex justify-content-between align-items-baseline pt-2 border-top">
                                 <span class="fw-bold fs-5">Итого к списанию:</span>
                                 <h3 class="fw-extrabold text-primary mb-0" 
-                                    th:text="${@currencyService.format(booking.totalPrice())}">80 910 ₽</h3>
+                                    x-text="new Intl.NumberFormat('ru-RU', {style: 'currency', currency: 'RUB'}).format(totalPrice)">80 910 ₽</h3>
                             </div>
                         </div>
 
@@ -210,6 +222,7 @@
     <script th:inline="javascript">
         /*<![CDATA[*/
         window.PAYMENT_CONFIG = {
+            originalPrice: /*[[${booking.originalPrice()}]]*/ 0,
             bookingId: /*[[${booking.id()}]]*/ 0,
             bookingNumber: /*[[${booking.bookingNumber()}]]*/ '',
             totalPrice: /*[[${booking.totalPrice()}]]*/ 0,
@@ -225,6 +238,20 @@
                 totalPrice: config.totalPrice,
                 method: config.initialMethod || 'CARD',
                 isPaying: false,
+                promoCode: '', appliedPromo: '', promoMessage: '',
+                resetPromo() { this.appliedPromo = ''; this.promoMessage = ''; this.totalPrice = config.totalPrice; },
+                async applyPromo() {
+                    const code = this.promoCode.trim();
+                    this.resetPromo();
+                    if (!code) return;
+                    try {
+                        const res = await fetch('/api/v1/promocodes/validate', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({code, orderAmount: config.originalPrice})});
+                        const data = await res.json();
+                        if (this.promoCode.trim() !== code) return;
+                        if (!res.ok) throw new Error(data.detail || 'Промокод недоступен');
+                        this.totalPrice = data.finalAmount; this.appliedPromo = code; this.promoMessage = data.message;
+                    } catch(error) { this.promoMessage = error.message; }
+                },
                 card: {
                     number: '4276 3800 1234 5678',
                     expiry: '12/28',
@@ -232,6 +259,7 @@
                     holder: 'IVAN PETROV'
                 },
                 async pay() {
+
                     this.isPaying = true;
                     try {
                         const res = await fetch('/api/v1/payments', {
@@ -243,7 +271,8 @@
                                 cardNumber: this.card.number,
                                 cardHolder: this.card.holder,
                                 cardExpiry: this.card.expiry,
-                                cardCvv: this.card.cvv
+                                cardCvv: this.card.cvv,
+                                promoCode: this.appliedPromo || null
                             })
                         });
                         const data = await res.json();

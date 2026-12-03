@@ -34,6 +34,7 @@ import java.util.Locale;
 public class CatalogWebController {
 
     private final TourService tourService;
+    private final com.nativetravel.service.ReviewService reviewService;
     private final FlightService flightService;
     private final ComparisonService comparisonService;
     private final FavoriteService favoriteService;
@@ -104,6 +105,7 @@ public class CatalogWebController {
         model.addAttribute("activePage", "tours");
         model.addAttribute("tour", tour);
         model.addAttribute("isFavorite", isFav);
+        model.addAttribute("reviews", reviewService.getTourReviews(id));
         return "pages/catalog/tour-details";
     }
 

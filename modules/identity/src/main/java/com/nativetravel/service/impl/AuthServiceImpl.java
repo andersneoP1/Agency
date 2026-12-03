@@ -54,6 +54,7 @@ public class AuthServiceImpl implements AuthService {
     private final UserService userService;
     private final EmailService emailService;
     private final UserMapper userMapper;
+    private final com.nativetravel.repository.ReferralRepository referralRepository;
 
     private final SecureRandom secureRandom = new SecureRandom();
 
@@ -92,6 +93,12 @@ public class AuthServiceImpl implements AuthService {
                 .build();
 
         User savedUser = userRepository.save(user);
+        if (request.referralCode() != null && !request.referralCode().isBlank()) {
+            User referrer = userRepository.findByReferralCode(request.referralCode().trim().toUpperCase(java.util.Locale.ROOT))
+                    .orElseThrow(() -> new com.nativetravel.exception.BadRequestException("Реферальный код не найден"));
+            referralRepository.save(com.nativetravel.entity.Referral.builder()
+                    .referrer(referrer).referred(savedUser).rewardGranted(false).build());
+        }
         CustomUserDetails userDetails = new CustomUserDetails(savedUser);
         String accessToken = tokenProvider.generateAccessToken(userDetails);
         UserDto userDto = userMapper.toDto(savedUser);
